@@ -77,12 +77,14 @@ export default function AuthPage() {
     console.log("SignUp result", { error, data })
 
     if (error) {
+      console.log("SignUp error:", error)
       toast({
         title: "Error",
         description: error.message,
         variant: "destructive",
       })
     } else {
+      console.log("SignUp success, showing confirmation modal")
       // Store email and show confirmation modal
       setSignUpEmail(email)
       setEmailConfirmationModal(true)
@@ -91,7 +93,7 @@ export default function AuthPage() {
       toast({
         title: "Account created!",
         description: "Please check your email to verify your account",
-        duration: 5000,
+        duration: 8000,
       })
     }
 
