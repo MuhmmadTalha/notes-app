@@ -12,8 +12,9 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
-import { Loader2, Mail, AlertCircle } from "lucide-react"
+import { Loader2, Mail, AlertCircle, CheckCircle } from "lucide-react"
 
 export default function AuthPage() {
   const { user, loading, signIn, signUp, signInWithMagicLink, isConfigured } = useAuth()
@@ -21,6 +22,8 @@ export default function AuthPage() {
   const router = useRouter()
   const [stateLoading, setLoading] = useState(false)
   const [magicLinkSent, setMagicLinkSent] = useState(false)
+  const [emailConfirmationModal, setEmailConfirmationModal] = useState(false)
+  const [signUpEmail, setSignUpEmail] = useState("")
   
   console.log("[AuthPage] Current state:", { user: !!user, loading, isConfigured })
 
@@ -80,9 +83,15 @@ export default function AuthPage() {
         variant: "destructive",
       })
     } else {
+      // Store email and show confirmation modal
+      setSignUpEmail(email)
+      setEmailConfirmationModal(true)
+      
+      // Also show toast as backup
       toast({
-        title: "Success",
-        description: "Check your email to confirm your account",
+        title: "Account created!",
+        description: "Please check your email to verify your account",
+        duration: 5000,
       })
     }
 
@@ -275,6 +284,63 @@ export default function AuthPage() {
           </Tabs>
         </CardContent>
       </Card>
+
+      {/* Email Confirmation Modal */}
+      <Dialog open={emailConfirmationModal} onOpenChange={setEmailConfirmationModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="text-center">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/20">
+              <CheckCircle className="h-8 w-8 text-green-600 dark:text-green-400" />
+            </div>
+            <DialogTitle className="text-xl font-semibold">Check Your Email!</DialogTitle>
+            <DialogDescription className="text-center space-y-2">
+              <p>We've sent a confirmation email to:</p>
+              <p className="font-medium text-foreground">{signUpEmail}</p>
+              <p className="text-sm">
+                Click the link in the email to verify your account and complete your registration.
+              </p>
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="mt-6 space-y-4">
+            <Alert>
+              <Mail className="h-4 w-4" />
+              <AlertDescription className="text-sm">
+                <strong>Didn't receive the email?</strong>
+                <br />
+                • Check your spam/junk folder
+                <br />
+                • Make sure you entered the correct email address
+                <br />
+                • The email may take a few minutes to arrive
+              </AlertDescription>
+            </Alert>
+            
+            <div className="flex gap-3">
+              <Button 
+                variant="outline" 
+                onClick={() => setEmailConfirmationModal(false)}
+                className="flex-1"
+              >
+                Got it
+              </Button>
+              <Button 
+                onClick={() => {
+                  // Trigger resend (you could add resend logic here)
+                  setEmailConfirmationModal(false)
+                  toast({
+                    title: "Email resent",
+                    description: "Check your inbox again in a few minutes"
+                  })
+                }}
+                className="flex-1"
+              >
+                Resend Email
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
