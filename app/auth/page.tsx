@@ -26,6 +26,7 @@ export default function AuthPage() {
   const [signUpEmail, setSignUpEmail] = useState("")
   
   console.log("[AuthPage] Current state:", { user: !!user, loading, isConfigured })
+  console.log("[AuthPage] Modal state:", { emailConfirmationModal, signUpEmail })
 
   // Redirect when user becomes authenticated - DISABLED TO PREVENT LOOPS
   // useEffect(() => {
@@ -85,6 +86,9 @@ export default function AuthPage() {
       })
     } else {
       console.log("SignUp success, showing confirmation modal")
+      console.log("Setting signUpEmail to:", email)
+      console.log("Setting emailConfirmationModal to: true")
+      
       // Store email and show confirmation modal
       setSignUpEmail(email)
       setEmailConfirmationModal(true)
@@ -95,6 +99,13 @@ export default function AuthPage() {
         description: "Please check your email to verify your account",
         duration: 8000,
       })
+      
+      // Additional fallback alert for testing
+      setTimeout(() => {
+        alert(`✅ Account created! Please check your email (${email}) to verify your account.`)
+      }, 500)
+      
+      console.log("Modal and toast should now be visible")
     }
 
     setLoading(false)
