@@ -80,8 +80,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })
     console.log("signUp result", { data, error })
 
-    // Try to fetch profile row after sign up
-    if (data?.user) {
+    // For email confirmation signup, we don't need to create profile immediately
+    // The trigger will handle it when user confirms their email
+    if (error) {
+      return { data, error }
+    }
+
+    // If user is created but not confirmed, that's success for email signup
+    if (data?.user && !data.user.email_confirmed_at) {
+      console.log("User created, awaiting email confirmation")
+      return { data, error: null }
+    }
+
+    // Only try profile operations for already confirmed users
+    if (data?.user && data.user.email_confirmed_at) {
       const { data: profile, error: profileError, status } = await supabase
         .from("profiles")
         .select("*")
@@ -89,7 +101,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .single()
       console.log("Profile fetch after signUp", { profile, profileError, status })
       if (profileError && profileError.code !== "PGRST116") { // Not found is expected
-        return { data, error: profileError }
+        console.log("Profile error, but signup was successful:", profileError)
+        // Don't return error for profile issues during signup
       }
       if (!profile) {
         // Try to insert profile row
@@ -102,10 +115,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           })
         console.log("Profile insert after signUp", { insertProfile, insertError })
         if (insertError) {
-          return { data, error: insertError }
+          console.log("Profile insert error, but signup was successful:", insertError)
+          // Don't return error for profile issues during signup
         }
       }
     }
+    
     return { data, error }
   }
 

@@ -75,7 +75,9 @@ export default function AuthPage() {
 
     console.log("SignUp submitted", { email, password, fullName })
     const { error, data } = await signUp(email, password, fullName)
-    console.log("SignUp result", { error, data })
+    console.log("SignUp result - Full details:", { error, data })
+    console.log("SignUp error details:", error)
+    console.log("SignUp data details:", data)
 
     if (error) {
       console.log("SignUp error:", error)
@@ -268,7 +270,7 @@ export default function AuthPage() {
                 </Button>
               </form>
             </TabsContent>
-
+ 
             <TabsContent value="magic">
               {magicLinkSent ? (
                 <div className="text-center space-y-4">
