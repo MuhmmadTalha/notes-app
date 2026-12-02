@@ -1,208 +1,315 @@
 "use client"
 
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useRouter } from "next/navigation"
+import { LogOut, Menu, Plus, Search, X } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { useNotes } from "@/contexts/notes-context"
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
+import type { Note } from "@/types/database"
+import { cn } from "@/lib/utils"
+import { Logo } from "@/components/logo"
 import { NoteCard } from "@/components/note-card"
-import { AppSidebar } from "@/components/app-sidebar"
+import { NoteEditor } from "@/components/note-editor"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
-import { Separator } from "@/components/ui/separator"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
-import { PinIcon, LogOut, Grid3X3, List } from "lucide-react"
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+
+function isTyping(target: EventTarget | null) {
+  const el = target as HTMLElement | null
+  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)
+}
 
 export default function Dashboard() {
-  const router = useRouter();
-  console.log("[Dashboard] Dashboard loaded")
-  const { user, signOut } = useAuth()
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
-  const {
-    filteredNotes,
-    loading,
-    searchTerm,
-    setSearchTerm,
-    selectedTags,
-    setSelectedTags,
-    allTags,
-    createNote,
-  } = useNotes()
+  const { notes, filteredNotes, loading, searchTerm, selectedTags, setSearchTerm, clearTags, createNote } = useNotes()
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
 
-  const handleLogout = async () => {
-    await signOut()
-    window.location.href = "/auth"
-  }
+  const editing = notes.find((n) => n.id === editingId) ?? null
 
-  const handleTagToggle = (tag: string) => {
-    if (selectedTags.includes(tag)) {
-      setSelectedTags(selectedTags.filter((t) => t !== tag))
-    } else {
-      setSelectedTags([...selectedTags, tag])
+  const newNote = useCallback(async () => {
+    setMenuOpen(false)
+    const note = await createNote()
+    if (note) setEditingId(note.id)
+  }, [createNote])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (editingId || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return
+      if (e.key === "n") {
+        e.preventDefault()
+        void newNote()
+      } else if (e.key === "/") {
+        e.preventDefault()
+        searchRef.current?.focus()
+      }
     }
-  }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [editingId, newNote])
 
-  // Wrapper for AppSidebar's createNote prop
-  const handleCreateNote = () => {
-    createNote({})
-  }
+  const pinned = filteredNotes.filter((n) => n.is_pinned)
+  const others = filteredNotes.filter((n) => !n.is_pinned)
+  const isFiltered = !!searchTerm.trim() || selectedTags.length > 0
 
-  // Redirect to /auth if not logged in - TEMPORARILY DISABLED
-  // useEffect(() => {
-  //   if (!user) {
-  //     router.replace('/auth');
-  //   }
-  // }, [user, router]);
-  // if (!user) return null;
+  const heading = selectedTags.length
+    ? selectedTags.map((t) => `#${t}`).join(" + ")
+    : searchTerm.trim()
+      ? `“${searchTerm.trim()}”`
+      : "All notes"
 
-  const pinnedNotes = filteredNotes.filter((note) => note.is_pinned)
-  const unpinnedNotes = filteredNotes.filter((note) => !note.is_pinned)
-
-  if (loading) {
-    return (
-      <SidebarProvider>
-        <AppSidebar
-          searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
-          selectedTags={selectedTags}
-          setSelectedTags={setSelectedTags}
-          allTags={allTags}
-          handleTagToggle={handleTagToggle}
-          createNote={handleCreateNote}
-        />
-        <SidebarInset>
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 h-4" />
-            <h1 className="text-xl font-semibold">My Notes</h1>
-            <div className="ml-auto flex items-center gap-2">
-              <ThemeToggle />
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={handleLogout}
-                className="md:hidden"
-                title="Sign Out"
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </div>
-          </header>
-          <div className="flex-1 p-4">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <Skeleton key={i} className="h-48 w-full" />
-              ))}
-            </div>
-          </div>
-        </SidebarInset>
-      </SidebarProvider>
-    )
-  }
+  const open = (note: Note) => setEditingId(note.id)
 
   return (
-    <SidebarProvider>
-      <AppSidebar
-        searchTerm={searchTerm}
-        setSearchTerm={setSearchTerm}
-        selectedTags={selectedTags}
-        setSelectedTags={setSelectedTags}
-        allTags={allTags}
-        handleTagToggle={handleTagToggle}
-        createNote={handleCreateNote}
-      />
-      <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 h-4" />
-          <h1 className="text-xl font-semibold">My Notes</h1>
-          <div className="ml-auto flex items-center gap-2">
-            <div className="text-sm text-muted-foreground">
-              {filteredNotes.length} {filteredNotes.length === 1 ? "note" : "notes"}
-            </div>
-            {/* View toggle buttons */}
-            <div className="flex items-center border rounded-lg p-1">
-              <Button
-                variant={viewMode === 'grid' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setViewMode('grid')}
-                className="h-7 px-2"
-                title="Grid View"
-              >
-                <Grid3X3 className="h-3 w-3" />
-              </Button>
-              <Button
-                variant={viewMode === 'list' ? 'default' : 'ghost'}
-                size="sm"
-                onClick={() => setViewMode('list')}
-                className="h-7 px-2"
-                title="List View"
-              >
-                <List className="h-3 w-3" />
-              </Button>
-            </div>
-            <ThemeToggle />
-            {/* Mobile logout button - only visible on small screens */}
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={handleLogout}
-              className="md:hidden"
-              title="Sign Out"
-            >
-              <LogOut className="h-4 w-4" />
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+      {/* Desktop rail */}
+      <aside className="sticky top-0 hidden h-dvh border-r lg:block">
+        <Rail searchRef={searchRef} onNewNote={newNote} />
+      </aside>
+
+      {/* Mobile top bar */}
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur lg:hidden">
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="-ml-2" aria-label="Open menu">
+              <Menu />
             </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-72 bg-background p-0">
+            <SheetTitle className="sr-only">Menu</SheetTitle>
+            <SheetDescription className="sr-only">Search, tags and account</SheetDescription>
+            <Rail onNewNote={newNote} onNavigate={() => setMenuOpen(false)} />
+          </SheetContent>
+        </Sheet>
+        <Logo href="/dashboard" />
+      </header>
+
+      <main className="px-4 pb-28 pt-8 sm:px-8 lg:px-12 lg:pt-12">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+            <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">{heading}</h1>
+            {!loading && (
+              <p className="text-sm text-muted-foreground">
+                {filteredNotes.length} {filteredNotes.length === 1 ? "card" : "cards"}
+              </p>
+            )}
+            {isFiltered && (
+              <Button
+                variant="link"
+                size="sm"
+                className="h-auto px-0"
+                onClick={() => {
+                  setSearchTerm("")
+                  clearTags()
+                }}
+              >
+                Show all notes
+              </Button>
+            )}
           </div>
-        </header>
 
-        <div className="flex-1 p-4 space-y-6">
-          {/* Pinned Notes */}
-          {pinnedNotes.length > 0 && (
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <PinIcon className="h-5 w-5 text-muted-foreground" />
-                <h2 className="text-lg font-semibold">Pinned</h2>
-              </div>
-              <div className={viewMode === 'grid' 
-                ? "grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                : "flex flex-col gap-3"
-              }>
-                {pinnedNotes.map((note) => (
-                  <NoteCard key={note.id} note={note} viewMode={viewMode} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Regular Notes */}
-          {unpinnedNotes.length > 0 && (
-            <div>
-              {pinnedNotes.length > 0 && (
-                <div className="flex items-center gap-2 mb-4">
-                  <h2 className="text-lg font-semibold">Other Notes</h2>
-                </div>
+          {loading ? (
+            <CardColumns>
+              {[9, 6, 11, 7, 8, 5].map((lines, i) => (
+                <div key={i} className="index-card mb-5 animate-pulse rounded-[3px] opacity-60" style={{ height: `${lines * 1.75 + 5}rem` }} />
+              ))}
+            </CardColumns>
+          ) : notes.length === 0 ? (
+            <EmptyDrawer onNewNote={newNote} />
+          ) : filteredNotes.length === 0 ? (
+            <p className="max-w-md text-muted-foreground">
+              No cards match {heading}. Try a different word, or show all notes.
+            </p>
+          ) : (
+            <div className="space-y-10">
+              {pinned.length > 0 && (
+                <section aria-labelledby="pinned-heading">
+                  <SectionHeading id="pinned-heading">Pinned</SectionHeading>
+                  <CardColumns>
+                    {pinned.map((note) => (
+                      <NoteCard key={note.id} note={note} onOpen={open} />
+                    ))}
+                  </CardColumns>
+                </section>
               )}
-              <div className={viewMode === 'grid' 
-                ? "grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-                : "flex flex-col gap-3"
-              }>
-                {unpinnedNotes.map((note) => (
-                  <NoteCard key={note.id} note={note} viewMode={viewMode} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Empty State */}
-          {filteredNotes.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="text-6xl mb-4">📝</div>
-              <h3 className="text-lg font-semibold mb-2">No notes found</h3>
-              <p className="text-muted-foreground mb-4">Create your first note to get started</p>
+              {others.length > 0 && (
+                <section aria-labelledby={pinned.length ? "others-heading" : undefined}>
+                  {pinned.length > 0 && <SectionHeading id="others-heading">Everything else</SectionHeading>}
+                  <CardColumns>
+                    {others.map((note) => (
+                      <NoteCard key={note.id} note={note} onOpen={open} />
+                    ))}
+                  </CardColumns>
+                </section>
+              )}
             </div>
           )}
         </div>
-      </SidebarInset>
-    </SidebarProvider>
+      </main>
+
+      {/* Mobile new-note button */}
+      <Button
+        onClick={newNote}
+        size="lg"
+        className="fixed bottom-5 right-5 z-30 h-12 rounded-full px-5 shadow-lg lg:hidden"
+      >
+        <Plus />
+        New note
+      </Button>
+
+      <NoteEditor note={editing} onClose={() => setEditingId(null)} />
+    </div>
+  )
+}
+
+function Rail({
+  searchRef,
+  onNewNote,
+  onNavigate,
+}: {
+  searchRef?: RefObject<HTMLInputElement | null>
+  onNewNote: () => void
+  onNavigate?: () => void
+}) {
+  const router = useRouter()
+  const { user, signOut } = useAuth()
+  const { searchTerm, setSearchTerm, selectedTags, toggleTag, clearTags, tagCounts, notes } = useNotes()
+
+  const handleSignOut = async () => {
+    await signOut()
+    router.replace("/auth")
+    router.refresh()
+  }
+
+  return (
+    <div className="flex h-full flex-col gap-6 px-5 py-6">
+      <Logo href="/dashboard" />
+
+      <Button onClick={onNewNote} className="justify-between">
+        <span className="inline-flex items-center gap-2">
+          <Plus />
+          New note
+        </span>
+        <kbd className="hidden rounded border border-primary-foreground/30 px-1.5 text-[0.7rem] font-normal opacity-80 lg:inline">N</kbd>
+      </Button>
+
+      <label className="relative block">
+        <span className="sr-only">Search notes</span>
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input
+          ref={searchRef}
+          type="search"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search"
+          className="h-10 w-full rounded-md border border-input bg-card pl-9 pr-8 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-search-cancel-button]:hidden"
+        />
+        {searchTerm ? (
+          <button
+            type="button"
+            onClick={() => setSearchTerm("")}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground hover:text-foreground"
+            aria-label="Clear search"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : (
+          <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border px-1.5 text-[0.7rem] text-muted-foreground lg:inline">/</kbd>
+        )}
+      </label>
+
+      <nav aria-label="Tags" className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mb-2 flex items-baseline justify-between">
+          <h2 className="font-serif text-base font-medium italic text-muted-foreground">Index</h2>
+          {selectedTags.length > 0 && (
+            <button type="button" onClick={clearTags} className="text-xs text-primary hover:underline">
+              Clear
+            </button>
+          )}
+        </div>
+        <ul className="space-y-0.5 text-sm">
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                clearTags()
+                onNavigate?.()
+              }}
+              className="flex w-full items-baseline justify-between rounded-sm py-1 text-left hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className={cn("px-1", selectedTags.length === 0 && "highlighted")}>All notes</span>
+              <span className="tabular-nums text-muted-foreground">{notes.length}</span>
+            </button>
+          </li>
+          {tagCounts.map(([tag, count]) => {
+            const active = selectedTags.includes(tag)
+            return (
+              <li key={tag}>
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    toggleTag(tag)
+                    onNavigate?.()
+                  }}
+                  className="flex w-full items-baseline justify-between gap-3 rounded-sm py-1 text-left hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className={cn("truncate px-1", active && "highlighted")}>#{tag}</span>
+                  <span className="tabular-nums text-muted-foreground">{count}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        {tagCounts.length === 0 && (
+          <p className="mt-2 px-1 text-xs leading-relaxed text-muted-foreground">
+            Tags you add to notes show up here.
+          </p>
+        )}
+      </nav>
+
+      <div className="space-y-2 border-t pt-4">
+        <p className="truncate px-1 text-xs text-muted-foreground" title={user?.email ?? undefined}>
+          {user?.email}
+        </p>
+        <div className="flex items-center justify-between">
+          <Button variant="ghost" size="sm" onClick={handleSignOut} className="-ml-2 text-muted-foreground">
+            <LogOut />
+            Sign out
+          </Button>
+          <ThemeToggle />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CardColumns({ children }: { children: ReactNode }) {
+  return <div className="columns-1 gap-5 sm:columns-2 xl:columns-3 2xl:columns-4">{children}</div>
+}
+
+function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className="mb-4 font-serif text-lg italic text-muted-foreground">
+      {children}
+    </h2>
+  )
+}
+
+function EmptyDrawer({ onNewNote }: { onNewNote: () => void }) {
+  return (
+    <div className="index-card max-w-md rounded-[3px]">
+      <div className="index-card-header flex items-end px-6 pb-2">
+        <p className="font-serif text-xl font-medium">Your first card</p>
+      </div>
+      <div className="ruled-text px-6 pb-6 text-[0.9375rem] text-foreground/85">
+        <p>Nothing here yet. Jot down an idea, a list or a link.</p>
+        <p>Pin what matters, tag the rest.</p>
+        <Button onClick={onNewNote} className="mt-4">
+          <Plus />
+          New note
+        </Button>
+      </div>
+    </div>
   )
 }

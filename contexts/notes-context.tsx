@@ -1,23 +1,23 @@
 "use client"
 
-import type React from "react"
-
-import { createContext, useContext, useEffect, useState, useCallback } from "react"
-import { supabase } from "@/lib/supabase"
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
+import { toast } from "sonner"
+import { getSupabase } from "@/lib/supabase/client"
 import { useAuth } from "./auth-context"
-import { useToast } from "@/hooks/use-toast"
+import type { Note } from "@/types/database"
 
-export interface Note {
-  id: string
-  user_id: string
-  title: string
-  content: string
-  tags: string[]
-  color: string
-  is_pinned: boolean
-  created_at: string
-  updated_at: string
-}
+export type { Note }
+
+type NoteUpdate = Partial<Pick<Note, "title" | "content" | "tags" | "color" | "is_pinned">>
 
 interface NotesContextType {
   notes: Note[]
@@ -25,192 +25,163 @@ interface NotesContextType {
   searchTerm: string
   selectedTags: string[]
   setSearchTerm: (term: string) => void
-  setSelectedTags: (tags: string[]) => void
-  createNote: (note: Partial<Note>) => Promise<Note | null>
-  updateNote: (id: string, updates: Partial<Note>) => Promise<void>
-  deleteNote: (id: string) => Promise<void>
+  toggleTag: (tag: string) => void
+  clearTags: () => void
+  createNote: (note?: NoteUpdate) => Promise<Note | null>
+  updateNote: (id: string, updates: NoteUpdate) => Promise<boolean>
+  deleteNote: (id: string, options?: { silent?: boolean }) => Promise<void>
   togglePin: (id: string) => Promise<void>
   filteredNotes: Note[]
-  allTags: string[]
+  tagCounts: [string, number][]
 }
 
 const NotesContext = createContext<NotesContextType | undefined>(undefined)
 
-export function NotesProvider({ children }: { children: React.ReactNode }) {
+const sortNotes = (list: Note[]) =>
+  [...list].sort(
+    (a, b) => Number(b.is_pinned) - Number(a.is_pinned) || b.updated_at.localeCompare(a.updated_at),
+  )
+
+export function NotesProvider({ children }: { children: ReactNode }) {
   const { user, isConfigured } = useAuth()
-  const { toast } = useToast()
   const [notes, setNotes] = useState<Note[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState("")
   const [selectedTags, setSelectedTags] = useState<string[]>([])
 
-  // Fetch notes
-  const fetchNotes = useCallback(async () => {
+  // Latest notes for callbacks without re-creating them on every change.
+  const notesRef = useRef(notes)
+  notesRef.current = notes
+
+  useEffect(() => {
     if (!user || !isConfigured) {
+      setNotes([])
       setLoading(false)
       return
     }
 
-    try {
-      const { data, error } = await supabase
-        .from("notes")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("is_pinned", { ascending: false })
-        .order("updated_at", { ascending: false })
-
-      if (error) throw error
-      setNotes(data || [])
-    } catch (error) {
-      console.error("Error fetching notes:", error)
-      toast({
-        title: "Error",
-        description: "Failed to fetch notes",
-        variant: "destructive",
+    let cancelled = false
+    setLoading(true)
+    getSupabase()
+      .from("notes")
+      .select("*")
+      .order("is_pinned", { ascending: false })
+      .order("updated_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (cancelled) return
+        if (error) toast.error("Couldn't load your notes. Check your connection and refresh.")
+        setNotes(data ?? [])
+        setLoading(false)
       })
-    } finally {
-      setLoading(false)
+
+    return () => {
+      cancelled = true
     }
-  }, [user, isConfigured, toast])
+  }, [user, isConfigured])
 
-  useEffect(() => {
-    fetchNotes()
-  }, [fetchNotes])
-
-  // Create note
-  const createNote = async (noteData: Partial<Note>): Promise<Note | null> => {
-    if (!user || !isConfigured) return null
-
-    try {
-      const { data, error } = await supabase
+  const createNote = useCallback(
+    async (noteData: NoteUpdate = {}) => {
+      if (!user) return null
+      const { data, error } = await getSupabase()
         .from("notes")
-        .insert({
-          user_id: user.id,
-          title: noteData.title || "",
-          content: noteData.content || "",
-          tags: noteData.tags || [],
-          color: noteData.color || "#ffffff",
-          is_pinned: noteData.is_pinned || false,
-        })
+        .insert({ user_id: user.id, ...noteData })
         .select()
         .single()
 
-      if (error) throw error
-
-      setNotes((prev) => [data, ...prev])
-      toast({
-        title: "Success",
-        description: "Note created successfully",
-      })
+      if (error || !data) {
+        toast.error("Couldn't create the note.")
+        return null
+      }
+      setNotes((prev) => sortNotes([data, ...prev]))
       return data
-    } catch (error) {
-      console.error("Error creating note:", error)
-      toast({
-        title: "Error",
-        description: "Failed to create note",
-        variant: "destructive",
-      })
-      return null
+    },
+    [user],
+  )
+
+  const updateNote = useCallback(async (id: string, updates: NoteUpdate) => {
+    const previous = notesRef.current
+    const updatedAt = new Date().toISOString()
+    setNotes((prev) => sortNotes(prev.map((n) => (n.id === id ? { ...n, ...updates, updated_at: updatedAt } : n))))
+
+    const { error } = await getSupabase().from("notes").update(updates).eq("id", id)
+    if (error) {
+      setNotes(previous)
+      toast.error("Couldn't save your changes.")
+      return false
     }
-  }
+    return true
+  }, [])
 
-  // Update note
-  const updateNote = async (id: string, updates: Partial<Note>) => {
-    if (!isConfigured) return
+  const deleteNote = useCallback(async (id: string, options?: { silent?: boolean }) => {
+    const previous = notesRef.current
+    setNotes((prev) => prev.filter((n) => n.id !== id))
 
-    try {
-      const { error } = await supabase
-        .from("notes")
-        .update({
-          ...updates,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", id)
-
-      if (error) throw error
-
-      setNotes((prev) =>
-        prev.map((note) => (note.id === id ? { ...note, ...updates, updated_at: new Date().toISOString() } : note)),
-      )
-    } catch (error) {
-      console.error("Error updating note:", error)
-      toast({
-        title: "Error",
-        description: "Failed to update note",
-        variant: "destructive",
-      })
+    const { error } = await getSupabase().from("notes").delete().eq("id", id)
+    if (error) {
+      setNotes(previous)
+      toast.error("Couldn't delete the note.")
+      return
     }
-  }
+    if (!options?.silent) toast("Note deleted")
+  }, [])
 
-  // Delete note
-  const deleteNote = async (id: string) => {
-    if (!isConfigured) return
+  const togglePin = useCallback(
+    async (id: string) => {
+      const note = notesRef.current.find((n) => n.id === id)
+      if (note) await updateNote(id, { is_pinned: !note.is_pinned })
+    },
+    [updateNote],
+  )
 
-    try {
-      const { error } = await supabase.from("notes").delete().eq("id", id)
+  const toggleTag = useCallback((tag: string) => {
+    setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]))
+  }, [])
 
-      if (error) throw error
+  const clearTags = useCallback(() => setSelectedTags([]), [])
 
-      setNotes((prev) => prev.filter((note) => note.id !== id))
-      toast({
-        title: "Success",
-        description: "Note deleted successfully",
-      })
-    } catch (error) {
-      console.error("Error deleting note:", error)
-      toast({
-        title: "Error",
-        description: "Failed to delete note",
-        variant: "destructive",
-      })
-    }
-  }
+  const tagCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    notes.forEach((n) => n.tags.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1)))
+    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+  }, [notes])
 
-  // Toggle pin
-  const togglePin = async (id: string) => {
-    const note = notes.find((n) => n.id === id)
-    if (!note) return
+  const filteredNotes = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase()
+    return notes.filter((note) => {
+      const matchesSearch =
+        !q ||
+        note.title.toLowerCase().includes(q) ||
+        note.content.toLowerCase().includes(q) ||
+        note.tags.some((tag) => tag.toLowerCase().includes(q))
+      const matchesTags = selectedTags.length === 0 || selectedTags.every((tag) => note.tags.includes(tag))
+      return matchesSearch && matchesTags
+    })
+  }, [notes, searchTerm, selectedTags])
 
-    await updateNote(id, { is_pinned: !note.is_pinned })
-  }
-
-  // Get all unique tags
-  const allTags = Array.from(new Set(notes.flatMap((note) => note.tags))).sort()
-
-  // Filter notes
-  const filteredNotes = notes.filter((note) => {
-    const matchesSearch =
-      note.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      note.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      note.tags.some((tag) => tag.toLowerCase().includes(searchTerm.toLowerCase()))
-
-    const matchesTags = selectedTags.length === 0 || selectedTags.some((tag) => note.tags.includes(tag))
-
-    return matchesSearch && matchesTags
-  })
-
-  const value = {
-    notes,
-    loading,
-    searchTerm,
-    selectedTags,
-    setSearchTerm,
-    setSelectedTags,
-    createNote,
-    updateNote,
-    deleteNote,
-    togglePin,
-    filteredNotes,
-    allTags,
-  }
+  const value = useMemo(
+    () => ({
+      notes,
+      loading,
+      searchTerm,
+      selectedTags,
+      setSearchTerm,
+      toggleTag,
+      clearTags,
+      createNote,
+      updateNote,
+      deleteNote,
+      togglePin,
+      filteredNotes,
+      tagCounts,
+    }),
+    [notes, loading, searchTerm, selectedTags, toggleTag, clearTags, createNote, updateNote, deleteNote, togglePin, filteredNotes, tagCounts],
+  )
 
   return <NotesContext.Provider value={value}>{children}</NotesContext.Provider>
 }
 
 export function useNotes() {
   const context = useContext(NotesContext)
-  if (context === undefined) {
-    throw new Error("useNotes must be used within a NotesProvider")
-  }
+  if (!context) throw new Error("useNotes must be used within a NotesProvider")
   return context
 }

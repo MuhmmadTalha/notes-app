@@ -2,81 +2,76 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
+/*
+  QuickNotes — "index card drawer"
+  paper #F3EFE6 · ink #1F2A44 · fountain blue #2B4C9B · rule #DDD5C4 · highlighter #F2E27A
+*/
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --background: 42 35% 93%;
+    --foreground: 222 37% 19%;
+    --card: 43 50% 97%;
+    --card-foreground: 222 37% 19%;
+    --popover: 43 50% 97%;
+    --popover-foreground: 222 37% 19%;
+    --primary: 222 57% 39%;
+    --primary-foreground: 43 50% 97%;
+    --secondary: 41 30% 88%;
+    --secondary-foreground: 222 37% 19%;
+    --muted: 41 30% 88%;
+    --muted-foreground: 40 8% 38%;
+    --accent: 41 30% 86%;
+    --accent-foreground: 222 37% 19%;
+    --destructive: 2 62% 46%;
+    --destructive-foreground: 43 50% 97%;
+    --border: 41 27% 82%;
+    --input: 41 27% 78%;
+    --ring: 222 57% 39%;
+    --rule: 214 40% 80%;
+    --highlight: 52 82% 71%;
+    --radius: 0.375rem;
+
+    /* note tints */
+    --note-paper: #fbf9f4;
+    --note-butter: #faf0c8;
+    --note-peach: #f8dfcb;
+    --note-blush: #f5d9dc;
+    --note-lavender: #e4ddf2;
+    --note-sky: #d9e6f2;
+    --note-sage: #dce8d6;
   }
+
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --background: 225 15% 11%;
+    --foreground: 43 22% 88%;
+    --card: 223 15% 14%;
+    --card-foreground: 43 22% 88%;
+    --popover: 223 15% 14%;
+    --popover-foreground: 43 22% 88%;
+    --primary: 223 66% 74%;
+    --primary-foreground: 225 15% 11%;
+    --secondary: 223 12% 19%;
+    --secondary-foreground: 43 22% 88%;
+    --muted: 223 12% 19%;
+    --muted-foreground: 40 8% 62%;
+    --accent: 223 12% 21%;
+    --accent-foreground: 43 22% 88%;
+    --destructive: 2 70% 62%;
+    --destructive-foreground: 225 15% 11%;
+    --border: 223 12% 22%;
+    --input: 223 12% 26%;
+    --ring: 223 66% 74%;
+    --rule: 220 20% 28%;
+    --highlight: 50 45% 34%;
+
+    --note-paper: #1f222a;
+    --note-butter: #35311f;
+    --note-peach: #3a2c23;
+    --note-blush: #392629;
+    --note-lavender: #2c2838;
+    --note-sky: #212f3c;
+    --note-sage: #253226;
   }
 }
 
@@ -84,7 +79,64 @@
   * {
     @apply border-border;
   }
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
+    font-feature-settings: "kern", "liga";
+  }
+  ::selection {
+    background: hsl(var(--highlight));
+    color: hsl(var(--foreground));
+  }
+}
+
+@layer components {
+  /* The index card: ruled lines below a header rule. */
+  .index-card {
+    --line: 1.75rem;
+    position: relative;
+    background-color: var(--note-bg, var(--note-paper));
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--line) - 1px),
+      hsl(var(--rule) / 0.55) calc(var(--line) - 1px),
+      hsl(var(--rule) / 0.55) var(--line)
+    );
+    background-position: 0 calc(3.25rem - 1px);
+    background-repeat: repeat-y;
+    background-size: 100% var(--line);
+    box-shadow:
+      0 1px 0 hsl(var(--foreground) / 0.04),
+      0 2px 6px -2px hsl(var(--foreground) / 0.12);
+  }
+  .index-card-header {
+    height: 3.25rem;
+    border-bottom: 1.5px solid hsl(var(--primary) / 0.45);
+  }
+  .ruled-text {
+    line-height: 1.75rem;
+  }
+
+  /* highlighter stroke for active items */
+  .highlighted {
+    background: linear-gradient(
+      100deg,
+      transparent 0.2em,
+      hsl(var(--highlight)) 0.3em,
+      hsl(var(--highlight)) calc(100% - 0.3em),
+      transparent calc(100% - 0.2em)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
