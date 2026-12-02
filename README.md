@@ -50,6 +50,18 @@ Both are safe to expose in the browser; RLS policies do the access control. Neve
 2. Add the two environment variables above.
 3. Add `https://<your-domain>/auth/callback` to Supabase redirect URLs and set the Site URL to your domain.
 
+## Keeping the free Supabase project awake
+
+Supabase pauses free projects after about a week without database activity. This app includes a Vercel Cron Job ([`vercel.json`](vercel.json)) that calls [`/api/keep-alive`](app/api/keep-alive/route.ts) at 09:00 UTC on days 1, 7, 13, 19, 25 and 31 of each month, so there are never more than 6 days between pings. Each call runs one small query against the `notes` table.
+
+Setup:
+
+1. Generate a secret: `openssl rand -hex 32`
+2. Add it as `CRON_SECRET` in Vercel → Project → Settings → Environment Variables (Production), then redeploy.
+3. Check it in Vercel → Project → Settings → Cron Jobs. **Run** triggers it once; the logs should show a `200`.
+
+Manual test: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/keep-alive` returns `{"ok":true,...}`.
+
 ## Project structure
 
 ```

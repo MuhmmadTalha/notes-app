@@ -32,6 +32,16 @@ create index if not exists notes_user_pinned_updated_idx
   on public.notes (user_id, is_pinned desc, updated_at desc);
 
 -- ---------------------------------------------------------------------------
+-- API role privileges (RLS below still decides which rows are visible)
+-- ---------------------------------------------------------------------------
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.notes to authenticated;
+grant select, update on public.profiles to authenticated;
+-- anon has no RLS policy, so this returns zero rows; used by the keep-alive ping
+grant select on public.notes to anon;
+
+-- ---------------------------------------------------------------------------
 -- Row Level Security
 -- ---------------------------------------------------------------------------
 
