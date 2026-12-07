@@ -2,9 +2,9 @@ import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "@/lib/supabase/env"
 
-// Called once a day by a Vercel Schedule (see vercel.json).
-// Supabase pauses free projects after ~7 days without database activity,
-// so one tiny query a day keeps the project awake with plenty of margin.
+// Called every 6 days by a Vercel Schedule (see vercel.json).
+// Supabase pauses free projects after ~7 days without database activity;
+// running one tiny query keeps the project awake.
 export const dynamic = "force-dynamic"
 
 export async function GET(request: Request) {

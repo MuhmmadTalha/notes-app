@@ -26,7 +26,7 @@ You don't need an account to use it. Without one, your notes are saved in your b
 - **Search** across titles, text and tags
 - **Keyboard shortcuts**: `N` new note, `/` search, `Esc` close
 - **Private by default**: Postgres Row Level Security means users only ever see their own notes
-- **Never goes to sleep**: a daily scheduled call keeps the free Supabase project active ([details](#keeping-the-free-supabase-project-awake))
+- **Never goes to sleep**: a scheduled call every 6 days keeps the free Supabase project active ([details](#keeping-the-free-supabase-project-awake))
 
 ## Tech stack
 
@@ -95,7 +95,7 @@ The URL and publishable key are safe to expose in the browser; RLS policies do t
 
 ## Keeping the free Supabase project awake
 
-Supabase pauses free projects after about a week with no database activity. To stop that, a Vercel Schedule ([`vercel.json`](vercel.json)) calls [`/api/keep-alive`](app/api/keep-alive/route.ts) every day at 09:00 UTC. Each call runs one small query on the `notes` table, which counts as activity.
+Supabase pauses free projects after about a week with no database activity. To stop that, a Vercel Schedule ([`vercel.json`](vercel.json)) calls [`/api/keep-alive`](app/api/keep-alive/route.ts) at 09:00 UTC on days 1, 7, 13, 19, 25 and 31 of each month, so there are never more than 6 days between calls. Each call runs one small query on the `notes` table, which counts as activity.
 
 - Set `CRON_SECRET` in Vercel → Project → Settings → Environment Variables. Vercel sends it with every scheduled call. Anyone else gets `401`, and if the secret isn't set the endpoint refuses everyone.
 - Check it in Vercel → Project → **Schedules**. You can trigger a run there, and the logs should show `200`.
@@ -143,7 +143,7 @@ lib/local-notes.ts        saves guest notes in localStorage
 lib/supabase/             browser, server and middleware clients
 middleware.ts             refreshes the login session
 supabase/migrations/      database schema, grants and RLS policies
-vercel.json               daily keep-alive schedule
+vercel.json               keep-alive schedule
 ```
 
 ## Scripts
