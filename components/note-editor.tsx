@@ -117,7 +117,7 @@ function EditorBody({ note, onClose }: { note: Note; onClose: () => void }) {
         e.preventDefault()
         void handleClose()
       }}
-      className="index-card flex max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 rounded-[3px] border-0 p-0 sm:rounded-[3px] [&>button:last-child]:hidden"
+      className="index-card flex max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 rounded-lg border-0 p-0 sm:rounded-lg [&>button:last-child]:hidden"
     >
       <DialogTitle className="sr-only">Edit note</DialogTitle>
       <DialogDescription className="sr-only">Changes save automatically.</DialogDescription>
@@ -129,7 +129,7 @@ function EditorBody({ note, onClose }: { note: Note; onClose: () => void }) {
           placeholder="Title"
           aria-label="Title"
           autoFocus={!note.title}
-          className="min-w-0 flex-1 bg-transparent font-serif text-2xl font-medium leading-tight outline-none placeholder:italic placeholder:text-muted-foreground/70"
+          className="min-w-0 flex-1 bg-transparent text-2xl font-bold leading-tight tracking-[-0.025em] outline-none placeholder:text-muted-foreground/60"
         />
         <Button variant="ghost" size="icon" className="-mr-2 mb-0.5 h-8 w-8" aria-label="Close" onClick={handleClose}>
           <X />
@@ -143,12 +143,12 @@ function EditorBody({ note, onClose }: { note: Note; onClose: () => void }) {
           placeholder="Write something…"
           aria-label="Note"
           autoFocus={!!note.title}
-          className="ruled-text block min-h-[16rem] w-full resize-none bg-transparent px-6 text-base outline-none [field-sizing:content] placeholder:italic placeholder:text-muted-foreground/70 sm:px-8"
+          className="ruled-text block min-h-[16rem] w-full resize-none bg-transparent px-6 text-base outline-none [field-sizing:content] placeholder:text-muted-foreground/60 sm:px-8"
         />
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-6 py-3 text-sm sm:px-8">
           {draft.tags.map((tag) => (
-            <span key={tag} className="inline-flex items-center gap-0.5 text-primary">
+            <span key={tag} className="inline-flex items-center gap-0.5 font-medium text-brand">
               #{tag}
               <button
                 type="button"
@@ -214,7 +214,7 @@ function EditorBody({ note, onClose }: { note: Note; onClose: () => void }) {
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle className="font-serif text-xl font-medium">Delete this note?</AlertDialogTitle>
+                <AlertDialogTitle className="text-lg font-semibold tracking-tight">Delete this note?</AlertDialogTitle>
                 <AlertDialogDescription>
                   “{draft.title || "Untitled"}” will be removed for good. This can’t be undone.
                 </AlertDialogDescription>

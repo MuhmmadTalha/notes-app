@@ -21,7 +21,7 @@ export function NoteCard({ note, onOpen }: NoteCardProps) {
         onClick={() => onOpen(note)}
         style={noteStyle(note.color)}
         className={cn(
-          "index-card group block w-full rounded-[3px] text-left transition-transform duration-150",
+          "index-card group block w-full rounded-lg text-left transition-transform duration-150",
           "hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         )}
         aria-label={`Open note ${note.title || "Untitled"}`}
@@ -29,13 +29,13 @@ export function NoteCard({ note, onOpen }: NoteCardProps) {
         <header className="index-card-header flex items-end gap-2 px-5 pb-2">
           <h3
             className={cn(
-              "min-w-0 flex-1 truncate font-serif text-lg font-medium leading-snug",
-              !note.title && "italic text-muted-foreground",
+              "min-w-0 flex-1 truncate text-base font-semibold leading-snug tracking-tight",
+              !note.title && "text-muted-foreground",
             )}
           >
             {note.title || "Untitled"}
           </h3>
-          {note.is_pinned && <Pin aria-label="Pinned" className="mb-1 h-3.5 w-3.5 shrink-0 fill-primary text-primary" />}
+          {note.is_pinned && <Pin aria-label="Pinned" className="mb-1 h-3.5 w-3.5 shrink-0 fill-brand text-brand" />}
         </header>
 
         {note.content ? (
@@ -43,12 +43,12 @@ export function NoteCard({ note, onOpen }: NoteCardProps) {
             {note.content}
           </p>
         ) : (
-          <p className="ruled-text px-5 text-[0.9375rem] italic text-muted-foreground">Empty card</p>
+          <p className="ruled-text px-5 text-[0.9375rem] text-muted-foreground">Empty card</p>
         )}
 
         <footer className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pb-3 pt-[0.4rem] text-xs leading-[1.35rem] text-muted-foreground">
           {note.tags.map((tag) => (
-            <span key={tag} className="text-primary">
+            <span key={tag} className="font-medium text-brand">
               #{tag}
             </span>
           ))}

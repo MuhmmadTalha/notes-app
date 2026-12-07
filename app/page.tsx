@@ -42,8 +42,8 @@ const FEATURES = [
 async function isSignedIn() {
   if (!isSupabaseConfigured) return false
   const supabase = await createSupabaseServerClient()
-  const { data } = await supabase.auth.getUser()
-  return !!data.user
+  const { data } = await supabase.auth.getClaims()
+  return !!data?.claims
 }
 
 export default async function HomePage() {
@@ -70,7 +70,7 @@ export default async function HomePage() {
       <main className="flex-1 overflow-x-clip">
         <section className="mx-auto grid max-w-6xl items-center gap-16 px-5 pb-20 pt-10 sm:px-8 md:grid-cols-[1.1fr_1fr] md:pt-20">
           <div>
-            <h1 className="max-w-[15ch] font-serif text-5xl font-medium leading-[1.05] tracking-tight sm:text-6xl lg:text-7xl">
+            <h1 className="max-w-[14ch] text-5xl font-bold leading-[0.98] tracking-[-0.04em] sm:text-6xl lg:text-7xl">
               Small notes, kept in order.
             </h1>
             <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-muted-foreground">
@@ -79,16 +79,21 @@ export default async function HomePage() {
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Button asChild size="lg">
-                <Link href={signedIn ? "/dashboard" : "/auth?tab=signup"}>
+                <Link href="/dashboard">
                   {signedIn ? "Open your notes" : "Start writing"}
                 </Link>
               </Button>
               {!signedIn && (
                 <Button asChild size="lg" variant="ghost">
-                  <Link href="/auth">I have an account</Link>
+                  <Link href="/auth">Sign in</Link>
                 </Button>
               )}
             </div>
+            {!signedIn && (
+              <p className="mt-4 text-sm text-muted-foreground">
+                No account needed. Notes stay in this browser until you sign in.
+              </p>
+            )}
           </div>
 
           <div aria-hidden="true" className="relative mx-auto h-[25rem] w-full max-w-[26rem] sm:h-[27rem]">
@@ -96,13 +101,13 @@ export default async function HomePage() {
               <div
                 key={card.title}
                 style={{ ...noteStyle(card.color), animationDelay: `${120 + i * 110}ms` }}
-                className={`index-card absolute w-64 rounded-[3px] animate-in fade-in-0 slide-in-from-bottom-4 fill-mode-both duration-700 sm:w-72 ${card.rotate} ${card.position}`}
+                className={`index-card absolute w-64 rounded-lg animate-in fade-in-0 slide-in-from-bottom-4 fill-mode-both duration-700 sm:w-72 ${card.rotate} ${card.position}`}
               >
                 <div className="index-card-header flex items-end px-5 pb-2">
-                  <p className="font-serif text-lg font-medium">{card.title}</p>
+                  <p className="text-base font-semibold tracking-tight">{card.title}</p>
                 </div>
                 <p className="ruled-text whitespace-pre-line px-5 text-[0.9375rem] text-foreground/85">{card.body}</p>
-                <p className="flex gap-3 px-5 pb-3 pt-[0.4rem] text-xs leading-[1.35rem] text-primary">
+                <p className="flex gap-3 px-5 pb-3 pt-[0.4rem] text-xs font-medium leading-[1.35rem] text-brand">
                   {card.tags.map((t) => (
                     <span key={t}>#{t}</span>
                   ))}
@@ -116,7 +121,7 @@ export default async function HomePage() {
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:grid-cols-3 sm:px-8">
             {FEATURES.map((f) => (
               <div key={f.title}>
-                <h2 className="font-serif text-2xl font-medium">{f.title}</h2>
+                <h2 className="text-lg font-semibold tracking-tight">{f.title}</h2>
                 <p className="mt-2 max-w-[34ch] leading-relaxed text-muted-foreground">{f.body}</p>
               </div>
             ))}

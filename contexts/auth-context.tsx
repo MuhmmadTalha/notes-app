@@ -32,16 +32,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
-    const supabase = getSupabase()
-
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user ?? null)
-      setLoading(false)
-    })
-
+    // INITIAL_SESSION fires straight from the stored session, with no request to Supabase.
+    // The user here only drives the UI; row-level security decides what data they can touch.
+    // Keep this callback synchronous: awaiting Supabase calls inside it can deadlock.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = getSupabase().auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
       setLoading(false)
     })

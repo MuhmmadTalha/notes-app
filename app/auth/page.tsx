@@ -1,6 +1,7 @@
 "use client"
 
 import { Suspense, useState, type FormEvent, type ReactNode } from "react"
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
@@ -21,13 +22,13 @@ export default function AuthPage() {
       <aside className="relative hidden items-center justify-center border-r bg-secondary/60 p-12 md:flex">
         <div
           style={noteStyle("butter")}
-          className="index-card w-full max-w-sm -rotate-2 rounded-[3px]"
+          className="index-card w-full max-w-sm -rotate-2 rounded-lg"
           aria-hidden="true"
         >
           <div className="index-card-header flex items-end px-6 pb-2">
-            <p className="font-serif text-xl font-medium">Note to self</p>
+            <p className="text-lg font-semibold tracking-tight">Note to self</p>
           </div>
-          <p className="ruled-text px-6 pb-6 font-serif text-lg italic">
+          <p className="ruled-text px-6 pb-6 text-lg text-foreground/80">
             Write it down while it’s small.
             <br />
             Find it again when it matters.
@@ -41,9 +42,18 @@ export default function AuthPage() {
           <ThemeToggle />
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
-          <Suspense>
-            <AuthForms />
-          </Suspense>
+          <div className="w-full max-w-sm">
+            <Suspense>
+              <AuthForms />
+            </Suspense>
+            <p className="mt-8 border-t pt-5 text-sm text-muted-foreground">
+              Just want to write?{" "}
+              <Link href="/dashboard" className="font-medium text-foreground underline-offset-4 hover:underline">
+                Continue without an account
+              </Link>
+              . Your notes are saved in this browser only.
+            </p>
+          </div>
         </div>
       </main>
     </div>
@@ -109,7 +119,7 @@ function AuthForms() {
 
     return (
       <section className="w-full max-w-sm">
-        <h1 className="font-serif text-3xl font-medium tracking-tight">Check your email</h1>
+        <h1 className="text-3xl font-bold tracking-[-0.03em]">Check your email</h1>
         <p className="mt-3 leading-relaxed text-muted-foreground">
           We sent a {sentTo.kind === "confirm" ? "confirmation" : "sign-in"} link to{" "}
           <span className="font-medium text-foreground">{sentTo.email}</span>. Open it on this device to continue.
@@ -134,7 +144,7 @@ function AuthForms() {
 
   return (
     <section className="w-full max-w-sm">
-      <h1 className="font-serif text-3xl font-medium tracking-tight">{title}</h1>
+      <h1 className="text-3xl font-bold tracking-[-0.03em]">{title}</h1>
 
       {linkError && (
         <p role="alert" className="mt-4 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm">
@@ -223,7 +233,7 @@ function Submit({ busy, children }: { busy: boolean; children: ReactNode }) {
 function SetupNotice() {
   return (
     <section className="w-full max-w-md">
-      <h1 className="font-serif text-3xl font-medium tracking-tight">Connect Supabase first</h1>
+      <h1 className="text-3xl font-bold tracking-[-0.03em]">Connect Supabase first</h1>
       <p className="mt-3 leading-relaxed text-muted-foreground">
         This copy of QuickNotes has no database yet. Copy <code className="text-foreground">.env.example</code> to{" "}
         <code className="text-foreground">.env.local</code>, add your project URL and publishable key, then restart the

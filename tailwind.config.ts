@@ -8,7 +8,6 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
-        serif: ["var(--font-serif)", "Georgia", "serif"],
       },
       colors: {
         background: "hsl(var(--background))",
@@ -25,6 +24,7 @@ const config: Config = {
         ring: "hsl(var(--ring))",
         rule: "hsl(var(--rule))",
         highlight: "hsl(var(--highlight))",
+        brand: "hsl(var(--brand))",
       },
       borderRadius: {
         lg: "var(--radius)",

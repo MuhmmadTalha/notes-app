@@ -1,8 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { LogOut, Menu, Plus, Search, X } from "lucide-react"
+import { HardDrive, Loader2, LogIn, LogOut, Menu, Plus, Search, X } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { useNotes } from "@/contexts/notes-context"
 import type { Note } from "@/types/database"
@@ -81,13 +82,15 @@ export default function Dashboard() {
             <Rail onNewNote={newNote} onNavigate={() => setMenuOpen(false)} />
           </SheetContent>
         </Sheet>
-        <Logo href="/dashboard" />
+        <Logo href="/" />
       </header>
 
       <main className="px-4 pb-28 pt-8 sm:px-8 lg:px-12 lg:pt-12">
         <div className="mx-auto max-w-6xl">
+          <MoveLocalNotesBanner />
+
           <div className="mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-2">
-            <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">{heading}</h1>
+            <h1 className="text-3xl font-bold tracking-[-0.03em] sm:text-4xl">{heading}</h1>
             {!loading && (
               <p className="text-sm text-muted-foreground">
                 {filteredNotes.length} {filteredNotes.length === 1 ? "card" : "cards"}
@@ -111,7 +114,7 @@ export default function Dashboard() {
           {loading ? (
             <CardColumns>
               {[9, 6, 11, 7, 8, 5].map((lines, i) => (
-                <div key={i} className="index-card mb-5 animate-pulse rounded-[3px] opacity-60" style={{ height: `${lines * 1.75 + 5}rem` }} />
+                <div key={i} className="index-card mb-5 animate-pulse rounded-lg opacity-60" style={{ height: `${lines * 1.75 + 5}rem` }} />
               ))}
             </CardColumns>
           ) : notes.length === 0 ? (
@@ -173,7 +176,7 @@ function Rail({
 }) {
   const router = useRouter()
   const { user, signOut } = useAuth()
-  const { searchTerm, setSearchTerm, selectedTags, toggleTag, clearTags, tagCounts, notes } = useNotes()
+  const { mode, searchTerm, setSearchTerm, selectedTags, toggleTag, clearTags, tagCounts, notes } = useNotes()
 
   const handleSignOut = async () => {
     await signOut()
@@ -183,7 +186,7 @@ function Rail({
 
   return (
     <div className="flex h-full flex-col gap-6 px-5 py-6">
-      <Logo href="/dashboard" />
+      <Logo href="/" />
 
       <Button onClick={onNewNote} className="justify-between">
         <span className="inline-flex items-center gap-2">
@@ -220,9 +223,9 @@ function Rail({
 
       <nav aria-label="Tags" className="min-h-0 flex-1 overflow-y-auto">
         <div className="mb-2 flex items-baseline justify-between">
-          <h2 className="font-serif text-base font-medium italic text-muted-foreground">Index</h2>
+          <h2 className="text-sm font-semibold text-muted-foreground">Tags</h2>
           {selectedTags.length > 0 && (
-            <button type="button" onClick={clearTags} className="text-xs text-primary hover:underline">
+            <button type="button" onClick={clearTags} className="text-xs font-medium text-brand hover:underline">
               Clear
             </button>
           )}
@@ -235,7 +238,7 @@ function Rail({
                 clearTags()
                 onNavigate?.()
               }}
-              className="flex w-full items-baseline justify-between rounded-sm py-1 text-left hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex w-full items-baseline justify-between rounded-sm py-1 text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className={cn("px-1", selectedTags.length === 0 && "highlighted")}>All notes</span>
               <span className="tabular-nums text-muted-foreground">{notes.length}</span>
@@ -252,7 +255,7 @@ function Rail({
                     toggleTag(tag)
                     onNavigate?.()
                   }}
-                  className="flex w-full items-baseline justify-between gap-3 rounded-sm py-1 text-left hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex w-full items-baseline justify-between gap-3 rounded-sm py-1 text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className={cn("truncate px-1", active && "highlighted")}>#{tag}</span>
                   <span className="tabular-nums text-muted-foreground">{count}</span>
@@ -269,17 +272,67 @@ function Rail({
       </nav>
 
       <div className="space-y-2 border-t pt-4">
-        <p className="truncate px-1 text-xs text-muted-foreground" title={user?.email ?? undefined}>
-          {user?.email}
-        </p>
-        <div className="flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={handleSignOut} className="-ml-2 text-muted-foreground">
-            <LogOut />
-            Sign out
-          </Button>
-          <ThemeToggle />
-        </div>
+        {mode === "cloud" && (
+          <>
+            <p className="truncate px-1 text-xs text-muted-foreground" title={user?.email ?? undefined}>
+              {user?.email}
+            </p>
+            <div className="flex items-center justify-between">
+              <Button variant="ghost" size="sm" onClick={handleSignOut} className="-ml-2 text-muted-foreground">
+                <LogOut />
+                Sign out
+              </Button>
+              <ThemeToggle />
+            </div>
+          </>
+        )}
+        {mode === "local" && (
+          <>
+            <p className="flex gap-2 px-1 text-xs leading-relaxed text-muted-foreground">
+              <HardDrive className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Saved in this browser only. Clearing site data deletes these notes.
+            </p>
+            <div className="flex items-center justify-between">
+              <Button asChild variant="ghost" size="sm" className="-ml-2">
+                <Link href="/auth?tab=signup" onClick={onNavigate}>
+                  <LogIn />
+                  Sign in to sync
+                </Link>
+              </Button>
+              <ThemeToggle />
+            </div>
+          </>
+        )}
       </div>
+    </div>
+  )
+}
+
+function MoveLocalNotesBanner() {
+  const { mode, localNoteCount, moveLocalNotesToAccount } = useNotes()
+  const [busy, setBusy] = useState(false)
+  if (mode !== "cloud" || localNoteCount === 0) return null
+
+  const noun = localNoteCount === 1 ? "note" : "notes"
+  return (
+    <div className="mb-8 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-card px-4 py-3 text-sm">
+      <HardDrive className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+      <p className="min-w-0 flex-1">
+        {localNoteCount} {noun} from before you signed in {localNoteCount === 1 ? "is" : "are"} still saved in this
+        browser only.
+      </p>
+      <Button
+        size="sm"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true)
+          await moveLocalNotesToAccount()
+          setBusy(false)
+        }}
+      >
+        {busy && <Loader2 className="animate-spin" />}
+        Move {localNoteCount} {noun} to your account
+      </Button>
     </div>
   )
 }
@@ -290,7 +343,7 @@ function CardColumns({ children }: { children: ReactNode }) {
 
 function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="mb-4 font-serif text-lg italic text-muted-foreground">
+    <h2 id={id} className="mb-4 text-sm font-semibold text-muted-foreground">
       {children}
     </h2>
   )
@@ -298,9 +351,9 @@ function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
 
 function EmptyDrawer({ onNewNote }: { onNewNote: () => void }) {
   return (
-    <div className="index-card max-w-md rounded-[3px]">
+    <div className="index-card max-w-md rounded-lg">
       <div className="index-card-header flex items-end px-6 pb-2">
-        <p className="font-serif text-xl font-medium">Your first card</p>
+        <p className="text-lg font-semibold tracking-tight">Your first note</p>
       </div>
       <div className="ruled-text px-6 pb-6 text-[0.9375rem] text-foreground/85">
         <p>Nothing here yet. Jot down an idea, a list or a link.</p>

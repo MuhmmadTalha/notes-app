@@ -1,6 +1,8 @@
 # QuickNotes
 
-A small notes app shaped like a drawer of index cards. Write a quick note, pin the ones you need, tag the rest, and search everything with one keystroke.
+A small notes app. Write a quick note, pin the ones you need, tag the rest, and search everything with one keystroke.
+
+You don't need an account to use it. Without one, your notes are saved in your browser. Sign in when you want them saved to the cloud and available on other devices.
 
 ![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)
@@ -12,8 +14,10 @@ A small notes app shaped like a drawer of index cards. Write a quick note, pin t
 
 ## Features
 
-- **Sign in your way**: email + password, or a passwordless sign-in link
-- **Index-card notes** in seven paper tints, with light and dark mode
+- **No account needed**: start writing right away, notes are kept in your browser's local storage
+- **Move notes to your account**: after you sign in, one button copies your browser notes to the cloud
+- **Sign in your way**: email + password, or a sign-in link sent to your email
+- **Seven note colors**, with light and dark mode
 - **Autosave** while you type
 - **Pin** important notes to the top
 - **Tags** with an automatic index (and counts) in the sidebar
@@ -29,10 +33,20 @@ A small notes app shaped like a drawer of index cards. Write a quick note, pin t
 | Framework | [Next.js 15](https://nextjs.org/) (App Router) |
 | Language | TypeScript 5 |
 | Backend & auth | [Supabase](https://supabase.com/) (Postgres, Auth, RLS) via [`@supabase/ssr`](https://supabase.com/docs/guides/auth/server-side) |
-| Styling | [Tailwind CSS 3](https://tailwindcss.com/), Newsreader + IBM Plex Sans |
+| Styling | [Tailwind CSS 3](https://tailwindcss.com/), [Schibsted Grotesk](https://fonts.google.com/specimen/Schibsted+Grotesk) |
 | UI primitives | [shadcn/ui](https://ui.shadcn.com/) on [Radix UI](https://www.radix-ui.com/) |
 | Icons / toasts | [Lucide](https://lucide.dev/), [Sonner](https://sonner.emilkowal.ski/) |
 | Hosting | [Vercel](https://vercel.com/) (incl. Cron Jobs) |
+
+## Using it without an account
+
+Open the app and click **Start writing**. That's it.
+
+- Your notes are saved in this browser only. Another browser or device won't see them.
+- Clearing your browser's site data deletes them, so sign in if you want to keep them safe.
+- When you sign in, the dashboard shows a banner with a **Move notes to your account** button. Your browser notes are removed only after the upload works.
+
+If you run the app without Supabase set up, guest mode still works. Only sign-in needs Supabase.
 
 ## Getting started
 
@@ -117,12 +131,13 @@ app/
   page.tsx                landing page
   auth/page.tsx           sign in / sign up / email link
   auth/callback/route.ts  exchanges email links for a session
-  dashboard/              the notes drawer (protected)
+  dashboard/              your notes (works signed in or as a guest)
   api/keep-alive/         Supabase keep-alive endpoint (cron)
 components/               note card, note editor, logo, UI primitives
-contexts/                 auth + notes state
+contexts/                 auth + notes state (cloud or browser storage)
+lib/local-notes.ts        saves guest notes in localStorage
 lib/supabase/             browser, server and middleware clients
-middleware.ts             refreshes the session, guards /dashboard
+middleware.ts             refreshes the login session
 supabase/migrations/      database schema, grants and RLS policies
 vercel.json               cron schedule
 ```

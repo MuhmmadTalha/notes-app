@@ -2,7 +2,6 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "./env"
 
-const PROTECTED = ["/dashboard"]
 const AUTH_ONLY = ["/auth"]
 
 export async function updateSession(request: NextRequest) {
@@ -23,10 +22,11 @@ export async function updateSession(request: NextRequest) {
     },
   })
 
-  // Do not put code between createServerClient and getUser(): it refreshes the session.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Do not put code between createServerClient and getClaims(): it refreshes the session.
+  // getClaims() verifies the JWT locally against the project's cached signing keys, so a
+  // page load does not wait on a round trip to Supabase the way getUser() does.
+  const { data } = await supabase.auth.getClaims()
+  const user = data?.claims ?? null
 
   const { pathname } = request.nextUrl
   const redirectTo = (path: string) => {
@@ -38,7 +38,7 @@ export async function updateSession(request: NextRequest) {
     return redirect
   }
 
-  if (!user && PROTECTED.some((p) => pathname.startsWith(p))) return redirectTo("/auth")
+  // /dashboard stays open without an account: guests keep their notes in localStorage.
   if (user && AUTH_ONLY.some((p) => pathname === p)) return redirectTo("/dashboard")
 
   return response
