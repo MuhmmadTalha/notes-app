@@ -10,7 +10,9 @@ You don't need an account to use it. Without one, your notes are saved in your b
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-38bdf8?logo=tailwindcss)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-<!-- Add a screenshot: docs/screenshot.png -->
+**Live demo:** [notes-app-pearl-two-27.vercel.app](https://notes-app-pearl-two-27.vercel.app/)
+
+![QuickNotes dashboard with pinned and tagged notes](docs/screenshot.jpg)
 
 ## Features
 
