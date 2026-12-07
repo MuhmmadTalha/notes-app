@@ -2,14 +2,15 @@ import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "@/lib/supabase/env"
 
-// Pinged by a Vercel Cron Job (see vercel.json) every 6 days.
-// Supabase pauses free projects after ~7 days without database activity;
-// running one tiny query keeps the project awake.
+// Called once a day by a Vercel Schedule (see vercel.json).
+// Supabase pauses free projects after ~7 days without database activity,
+// so one tiny query a day keeps the project awake with plenty of margin.
 export const dynamic = "force-dynamic"
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET
-  if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) {
+  // Vercel sends CRON_SECRET as a Bearer token. Without the secret set, nobody gets in.
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 })
   }
 

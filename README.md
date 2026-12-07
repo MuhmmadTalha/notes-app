@@ -26,7 +26,7 @@ You don't need an account to use it. Without one, your notes are saved in your b
 - **Search** across titles, text and tags
 - **Keyboard shortcuts**: `N` new note, `/` search, `Esc` close
 - **Private by default**: Postgres Row Level Security means users only ever see their own notes
-- **Never goes to sleep**: a cron job keeps the free Supabase project active ([details](#keeping-the-free-supabase-project-awake))
+- **Never goes to sleep**: a daily scheduled call keeps the free Supabase project active ([details](#keeping-the-free-supabase-project-awake))
 
 ## Tech stack
 
@@ -38,7 +38,7 @@ You don't need an account to use it. Without one, your notes are saved in your b
 | Styling | [Tailwind CSS 3](https://tailwindcss.com/), [Schibsted Grotesk](https://fonts.google.com/specimen/Schibsted+Grotesk) |
 | UI primitives | [shadcn/ui](https://ui.shadcn.com/) on [Radix UI](https://www.radix-ui.com/) |
 | Icons / toasts | [Lucide](https://lucide.dev/), [Sonner](https://sonner.emilkowal.ski/) |
-| Hosting | [Vercel](https://vercel.com/) (incl. Cron Jobs) |
+| Hosting | [Vercel](https://vercel.com/) (incl. Schedules) |
 
 ## Using it without an account
 
@@ -95,11 +95,13 @@ The URL and publishable key are safe to expose in the browser; RLS policies do t
 
 ## Keeping the free Supabase project awake
 
-Supabase pauses free projects after about a week without database activity. This app includes a Vercel Cron Job ([`vercel.json`](vercel.json)) that calls [`/api/keep-alive`](app/api/keep-alive/route.ts) at 09:00 UTC on days 1, 7, 13, 19, 25 and 31 of each month, so there are never more than 6 days between pings. Each call runs one small query against the `notes` table.
+Supabase pauses free projects after about a week with no database activity. To stop that, a Vercel Schedule ([`vercel.json`](vercel.json)) calls [`/api/keep-alive`](app/api/keep-alive/route.ts) every day at 09:00 UTC. Each call runs one small query on the `notes` table, which counts as activity.
 
-- Set `CRON_SECRET` in Vercel → Project → Settings → Environment Variables. Vercel sends it automatically; other callers get `401`.
-- Check it in Vercel → Project → Settings → **Cron Jobs**. **Run** triggers it once; the logs should show `200`.
+- Set `CRON_SECRET` in Vercel → Project → Settings → Environment Variables. Vercel sends it with every scheduled call. Anyone else gets `401`, and if the secret isn't set the endpoint refuses everyone.
+- Check it in Vercel → Project → **Schedules**. You can trigger a run there, and the logs should show `200`.
 - Manual test: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/keep-alive` returns `{"ok":true,...}`.
+
+This runs on Vercel, not GitHub Actions, so GitHub's rule that turns off scheduled workflows after 60 days without commits doesn't affect it.
 
 ## Database schema
 
@@ -134,14 +136,14 @@ app/
   auth/page.tsx           sign in / sign up / email link
   auth/callback/route.ts  exchanges email links for a session
   dashboard/              your notes (works signed in or as a guest)
-  api/keep-alive/         Supabase keep-alive endpoint (cron)
+  api/keep-alive/         Supabase keep-alive endpoint (scheduled)
 components/               note card, note editor, logo, UI primitives
 contexts/                 auth + notes state (cloud or browser storage)
 lib/local-notes.ts        saves guest notes in localStorage
 lib/supabase/             browser, server and middleware clients
 middleware.ts             refreshes the login session
 supabase/migrations/      database schema, grants and RLS policies
-vercel.json               cron schedule
+vercel.json               daily keep-alive schedule
 ```
 
 ## Scripts
